@@ -41,6 +41,7 @@ Not a fit: databases other than PostgreSQL, data migration or ETL, database host
 
 - [Connect Claude, Cursor or any AI agent to your Postgres schema (MCP)](https://romulus.lupidae.com/guides/postgres-mcp-server): romulus has a built-in MCP server: add one URL to Claude, Claude Code, Cursor or VS Code and your agent can read your Postgres schemas, draft a change, generate and test its migration, and ask for review, without a database connection.
 - [How to diff two Postgres schemas: tools and pitfalls](https://romulus.lupidae.com/guides/postgres-schema-diff): Compare what Postgres made of two schemas, not their text: pg_dump and diff, pgAdmin, migra, pg-schema-diff, Atlas, Supabase and romulus, with what each needs.
+- [Postgres schema change review tools in 2026, compared](https://romulus.lupidae.com/guides/postgres-schema-review-tools): Bytebase, Atlas, Liquibase, Flyway, Sqitch, pgroll, pg-schema-diff, pgschema, Supabase, Prisma and romulus: how each reviews Postgres schema changes.
 - [How to test Prisma migrations on real rows, in CI](https://romulus.lupidae.com/guides/test-prisma-migrations): Prisma warns about data loss only from your dev database, and migrate deploy doesn't check at all. Run a pull request's new migrations on rows in CI, with a real run.
 
 ## Comparisons
