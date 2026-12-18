@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Postgres schema change review tools in 2026, compared</title>
+<meta name="description" content="Bytebase, Atlas, Liquibase, Flyway, Sqitch, pgroll, pg-schema-diff, pgschema, Supabase, Prisma and romulus: how each reviews Postgres schema changes.">
+<link rel="canonical" href="https://romulus.lupidae.com/guides/postgres-schema-review-tools">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+<script>
+  // Before first paint: the theme the visitor chose here or in the app (same
+  // key; without one, tokens.css follows the system), and a flag for the CSS
+  // that waits on app.js.
+  (function (root) {
+    root.classList.add("js");
+    try {
+      var t = localStorage.getItem("romulus-theme");
+      if (t === "light" || t === "dark") root.classList.add(t);
+    } catch (e) {}
+  })(document.documentElement);
+</script>
+<link rel="preload" href="/fonts/inter-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="romulus">
+<meta property="og:url" content="https://romulus.lupidae.com/guides/postgres-schema-review-tools">
+<meta property="og:title" content="Postgres schema change review tools in 2026, compared">
+<meta property="og:description" content="Bytebase, Atlas, Liquibase, Flyway, Sqitch, pgroll, pg-schema-diff, pgschema, Supabase, Prisma and romulus: how each reviews Postgres schema changes.">
+<meta property="og:image" content="https://romulus.lupidae.com/og.png">
+<meta property="og:image:alt" content="romulus, schema review for Postgres teams, with its MCP server.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Postgres schema change review tools in 2026, compared">
+<meta name="twitter:description" content="Bytebase, Atlas, Liquibase, Flyway, Sqitch, pgroll, pg-schema-diff, pgschema, Supabase, Prisma and romulus: how each reviews Postgres schema changes.">
+<meta name="twitter:image" content="https://romulus.lupidae.com/og.png">
+<meta name="twitter:image:alt" content="romulus, schema review for Postgres teams, with its MCP server.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Postgres schema change review tools in 2026: what each one does",
+  "description": "Bytebase, Atlas, Liquibase, Flyway, Sqitch, pgroll, pg-schema-diff, pgschema, Supabase, Prisma and romulus: how each reviews Postgres schema changes.",
+  "url": "https://romulus.lupidae.com/guides/postgres-schema-review-tools",
+  "datePublished": "2026-12-18",
+  "dateModified": "2026-12-18",
+  "about": {
+    "@id": "https://romulus.lupidae.com/#app"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "lupidae",
+    "url": "https://github.com/lupidae"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "lupidae",
+    "url": "https://github.com/lupidae"
+  }
+}
+</script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <!-- Iconoir, the app's icon set (web/src/components/icons). -->
+  <symbol id="i-mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" class="mark-bg"/><path d="M11.5 23V13.75A4.75 4.75 0 0 1 16.25 9H17" fill="none" stroke-width="2.75" stroke-linecap="round" class="mark-fg-stroke"/><circle cx="21.5" cy="9" r="2.4" class="mark-fg"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M16 22.027v-2.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7a5.44 5.44 0 0 0-1.5-3.75a5.07 5.07 0 0 0-.09-3.77s-1.18-.35-3.91 1.48a13.4 13.4 0 0 0-7 0c-2.73-1.83-3.91-1.48-3.91-1.48A5.07 5.07 0 0 0 5 5.797a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7a3.37 3.37 0 0 0-.94 2.58v2.87"/><path d="M9 20.027c-3 .973-5.5 0-7-3"/></g></symbol>
+  <symbol id="i-computer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2 21h15m4 0h1"/><path d="M2 16.4V3.6a.6.6 0 0 1 .6-.6h18.8a.6.6 0 0 1 .6.6v12.8a.6.6 0 0 1-.6.6H2.6a.6.6 0 0 1-.6-.6Z"/></g></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 18a6 6 0 1 0 0-12a6 6 0 0 0 0 12m10-6h1M12 2V1m0 22v-1m8-2l-1-1m1-15l-1 1M4 20l1-1M4 4l1 1m-4 7h1"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 11.507a9.493 9.493 0 0 0 18 4.219c-8.507 0-12.726-4.22-12.726-12.726A9.49 9.49 0 0 0 3 11.507"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M4 19V5a2 2 0 0 1 2-2h13.4a.6.6 0 0 1 .6.6v13.114M6 17h14M6 21h14"/><path stroke-linejoin="round" d="M6 21a2 2 0 1 1 0-4"/><path d="M9 7h6"/></g></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="m6 18.01l.01-.011M6 6.01l.01-.011"/><path d="M2 9.4V2.6a.6.6 0 0 1 .6-.6h18.8a.6.6 0 0 1 .6.6v6.8a.6.6 0 0 1-.6.6H2.6a.6.6 0 0 1-.6-.6Zm0 12v-6.8a.6.6 0 0 1 .6-.6h18.8a.6.6 0 0 1 .6.6v6.8a.6.6 0 0 1-.6.6H2.6a.6.6 0 0 1-.6-.6Z"/></g></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M19.4 20H9.6a.6.6 0 0 1-.6-.6V9.6a.6.6 0 0 1 .6-.6h9.8a.6.6 0 0 1 .6.6v9.8a.6.6 0 0 1-.6.6"/><path d="M15 9V4.6a.6.6 0 0 0-.6-.6H4.6a.6.6 0 0 0-.6.6v9.8a.6.6 0 0 0 .6.6H9"/></g></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 17h7M5 7l5 5l-5 5"/></symbol>
+</svg>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" data-header>
+  <div class="container header-inner">
+    <a class="wordmark" href="/" aria-label="romulus, home">
+      <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
+      <span>romulus</span>
+    </a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="/#versions">Product</a>
+      <a href="/#ci">CI</a>
+      <a href="/#mcp">MCP</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#self-host">Self-host</a>
+      <a href="/#faq">FAQ</a>
+    </nav>
+    <div class="header-actions">
+      <a class="button ghost header-github" href="https://github.com/lupidae/romulus" aria-label="romulus on GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
+      <a class="button ghost" href="/app/signin">Sign in</a>
+      <a class="button secondary header-cta" href="/app/signin">Start free</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="container article">
+  <article class="article-inner">
+    <p class="kicker">Guide</p>
+    <h1>Postgres schema change review tools in 2026: what each one does</h1>
+    <p class="answer">It depends on where the review should happen: for change management across many databases, with approvals and deployment, Bytebase, Liquibase Secure or Flyway Enterprise. For schema-as-code with lint comments on pull requests, Atlas, or pgschema for Postgres alone. For zero-downtime execution, pgroll. To review Postgres schema versions in a browser or from an AI agent without giving the tool database credentials, romulus.</p>
+    <p class="article-meta"><span>Written <time datetime="2026-12-18">December 18, 2026</time>, from each tool's own site, documentation or repository. romulus is our product; every other fact below links to its source.</span><a href="#sources">Sources</a></p>
+
+    <h2 id="review">What "reviewing a schema change" means</h2>
+    <p>A schema change gets reviewed in one or more of these places:</p>
+    <ul>
+      <li><strong>A web UI</strong>, where someone reads the change, comments and approves it before it ships.</li>
+      <li><strong>CI</strong>, where a linter checks the migration against rules and posts the result on the pull request.</li>
+      <li><strong>The plan</strong>, where a declarative tool prints the SQL it is about to run, with risky statements flagged, and waits for a yes.</li>
+      <li><strong>An AI agent</strong>, which drafts or checks the change through an MCP server.</li>
+    </ul>
+    <p>The tools below differ on which of these they cover, whether they need to connect to a database to do it, and how many database engines they support.</p>
+
+    <h2 id="comparison">The tools side by side</h2>
+    <div class="table-frame" role="region" aria-labelledby="comparison" tabindex="0">
+      <table>
+        <thead>
+          <tr><th scope="col">Tool</th><th scope="col">Approach</th><th scope="col">Where review happens</th><th scope="col">Database connection</th><th scope="col">Databases</th><th scope="col">MCP server</th><th scope="col">License</th><th scope="col">Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row"><a href="https://www.bytebase.com/">Bytebase</a></th><td>Change management platform</td><td>Web UI with review workflows; SQL review in CI on pull requests</td><td>Yes, to your instances</td><td>Many, PostgreSQL among them</td><td><a href="https://docs.bytebase.com/integrations/mcp">Yes</a></td><td>MIT, except enterprise code</td><td>Maintained</td></tr>
+          <tr><th scope="row"><a href="https://atlasgo.io/">Atlas</a></th><td>Schema as code, declarative or versioned</td><td><code>migrate lint</code> report as a pull request comment (Atlas Pro)</td><td>Yes, a dev database for lint and diff</td><td>Many</td><td>No; <a href="https://atlasgo.io/guides/ai-tools/agent-skills">agent skills</a></td><td>Apache-2.0 community build; standard binary under the Atlas MSA</td><td>Maintained</td></tr>
+          <tr><th scope="row"><a href="https://www.liquibase.com/">Liquibase</a></th><td>Changelogs of changesets</td><td>Policy checks in CI/CD (Liquibase Secure)</td><td>Yes, to apply; some checks inspect the database</td><td>Many</td><td><a href="https://docs.liquibase.com/ai-changelog-generator/get-started-1-0">Yes</a>, needs a Secure license</td><td>FSL-1.1-ALv2</td><td>Maintained</td></tr>
+          <tr><th scope="row"><a href="https://github.com/flyway/flyway">Flyway</a></th><td>Versioned SQL migrations</td><td><code>check -code</code> in all editions; change and drift reports in Enterprise</td><td>Yes, to apply</td><td>50+</td><td><a href="https://documentation.red-gate.com/fd/flyway-mcp-server-350192418.html">Yes, preview</a>, Enterprise for most tools</td><td>Apache-2.0 engine</td><td>Maintained</td></tr>
+          <tr><th scope="row"><a href="https://sqitch.org/">Sqitch</a></th><td>Deploy, revert and verify scripts in a plan</td><td>Your usual code review; verify scripts</td><td>Yes, to deploy</td><td>12 engines</td><td>None documented</td><td>MIT</td><td>Maintained</td></tr>
+          <tr><th scope="row"><a href="https://github.com/xataio/pgroll">pgroll</a></th><td>Expand/contract, zero downtime</td><td>Your usual code review of JSON migrations</td><td>Yes</td><td>Postgres 14+</td><td>None documented</td><td>Apache-2.0</td><td>Maintained</td></tr>
+          <tr><th scope="row"><a href="https://github.com/stripe/pg-schema-diff">pg-schema-diff</a></th><td>Declarative diff, online DDL</td><td>A plan with hazards you must allow</td><td>Yes, plus a temporary database</td><td>Postgres 14 to 17</td><td>None documented</td><td>MIT</td><td>Maintained</td></tr>
+          <tr><th scope="row"><a href="https://www.pgschema.com/">pgschema</a></th><td>Declarative plan and apply</td><td>Plan posted as a pull request comment (GitHub Actions example)</td><td>Yes; plans on an embedded Postgres</td><td>Postgres 14 to 18</td><td>None documented; llms.txt</td><td>Apache-2.0</td><td>Maintained</td></tr>
+          <tr><th scope="row"><a href="https://github.com/djrobstep/migra">migra</a></th><td>Diff of two databases</td><td>Read the SQL it prints</td><td>Yes, to both</td><td>Postgres</td><td>No</td><td>Unlicense</td><td>Deprecated; last release 2022</td></tr>
+          <tr><th scope="row"><a href="https://supabase.com/docs/reference/cli/supabase-db-diff">Supabase CLI</a></th><td><code>db diff</code> against a shadow database</td><td>Read the generated migration; <code>db lint</code> for PL/pgSQL</td><td>Yes, the local stack or a linked project</td><td>Postgres (Supabase)</td><td><a href="https://supabase.com/docs/guides/ai-tools/mcp">Yes</a>, Supabase's</td><td>MIT</td><td>Maintained</td></tr>
+          <tr><th scope="row"><a href="https://www.prisma.io/docs/orm/prisma-migrate/getting-started">Prisma Migrate</a></th><td>SQL migrations generated from <code>schema.prisma</code></td><td>Your usual code review of <code>migration.sql</code></td><td>Yes, plus a shadow database</td><td>Several</td><td><a href="https://www.prisma.io/docs/ai/tools/mcp-server">Yes</a>, for Prisma's platform</td><td>Apache-2.0</td><td>Maintained</td></tr>
+          <tr><th scope="row"><a href="/">romulus</a></th><td>Every version of a schema, diffed and reviewed</td><td>Web UI: drafts, comments, required approvals</td><td>Never</td><td>Postgres 15 to 18</td><td><a href="/guides/postgres-mcp-server">Yes</a></td><td>AGPL-3.0</td><td>Maintained; young</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>"Maintained" means a release or commit in the last few months, checked on GitHub on December 18, 2026. "None documented" means we found no MCP server in the tool's own docs or README; a community one may exist.</p>
+
+    <h2 id="platforms">Platforms with a review workflow</h2>
+
+    <h3 id="bytebase">Bytebase</h3>
+    <p>Bytebase calls itself an open-source database governance platform: one place between people (and AI agents) and your databases, for change management, access control and compliance. Changes are requested, reviewed, deployed and rolled back in its web console. Its SQL review has 200+ lint rules, and a GitHub/GitLab integration runs them in CI on pull requests; that CI step talks to a Bytebase server. Bytebase connects to your database instances to deploy.</p>
+    <ul>
+      <li><strong>Databases:</strong> PostgreSQL, MySQL, SQL Server, Oracle, MongoDB, Snowflake, ClickHouse and others.</li>
+      <li><strong>MCP:</strong> a built-in server at your Bytebase URL plus <code>/mcp</code>, with browser sign-in. Tools include running queries and <code>propose_database_change</code>, which opens a reviewable issue. A workspace policy caps sessions at disabled, read-only (the default for new workspaces) or read-write.</li>
+      <li><strong>License and price:</strong> most code is MIT; files in "enterprise" directories and plan-gating code are under a separate license. Community is free (up to 20 users and 10 instances); Enterprise is priced on request, with a 14-day trial.</li>
+      <li><strong>Better choice when:</strong> you manage many databases of several engines and want approvals, deployment, access control and audit in one product.</li>
+    </ul>
+
+    <h3 id="romulus">romulus</h3>
+    <p>romulus keeps every version of a Postgres (15 to 18) schema and lets you diff any two: as a list of changes, on an ER graph, and as SQL. Changes start as drafts, edited in SQL or on the graph with live cursors, and go through review comments and required approvals. From any two versions it writes the migration for plain SQL, sqlx, Flyway, Prisma, dbmate or golang-migrate, with renames detected and destructive or can-fail statements flagged, and can test it up and down on generated rows in a sandboxed Postgres (gVisor, no network).</p>
+    <ul>
+      <li><strong>Database connection:</strong> never. Versions come from a SQL upload, an imported migrations folder, or a push from CI with the open-source CLI <a href="https://remus.lupidae.com">remus</a>.</li>
+      <li><strong>MCP:</strong> a built-in server at <code>https://romulus.lupidae.com/api/mcp</code>, with OAuth sign-in, for Claude, Claude Code, Cursor or any MCP client.</li>
+      <li><strong>License and price:</strong> AGPL-3.0; self-hosting is free (Docker or Helm). Hosted: Free (1 person, 1 database), Starter 19 €/month, Team 49 €/month, Business 149 €/month, with unlimited members on paid plans.</li>
+      <li><strong>Limits:</strong> Postgres only. It does not deploy to production or run zero-downtime migrations: it writes the migration, and your tool applies it. It is a young product.</li>
+    </ul>
+
+    <h2 id="schema-as-code">Schema as code and migration tools</h2>
+
+    <h3 id="atlas">Atlas</h3>
+    <p>Atlas manages schemas as code, either declaratively (describe the target, Atlas plans the change) or as versioned migration files. <code>atlas migrate lint</code> checks new migrations on a dev database and, in CI, posts its report as a pull request comment, with fix suggestions on GitHub. Linting requires Atlas Pro.</p>
+    <ul>
+      <li><strong>Databases:</strong> MySQL, MariaDB, PostgreSQL and SQLite in every build; SQL Server, ClickHouse, Snowflake, Oracle and others in the standard binary.</li>
+      <li><strong>AI agents:</strong> no MCP server in its docs. Atlas ships agent skills for Claude Code, Codex, Cursor and GitHub Copilot that teach the agent its CLI.</li>
+      <li><strong>License and price:</strong> a community build under Apache-2.0 without lint, views, functions and several drivers; the standard binary under the Atlas MSA. Starter is free; Pro is $9 per developer per month plus usage-based pipeline and monitoring prices; Enterprise is custom.</li>
+      <li><strong>Better choice when:</strong> you want declarative schema-as-code and CI lint across several engines.</li>
+    </ul>
+
+    <h3 id="liquibase">Liquibase</h3>
+    <p>Liquibase applies changelogs of changesets to many database engines. Review automation lives in Liquibase Secure: policy checks that scan changelogs and SQL (for example, a dropped table or a missing rollback) in build and deployment pipelines, plus drift detection. Its AI Changelog Generator is a local MCP server for VS Code with Copilot, Claude Code and Claude Desktop; its setup asks for a Liquibase Secure license key.</p>
+    <ul>
+      <li><strong>License and price:</strong> the repository is under the Functional Source License (FSL-1.1-ALv2), a source-available license. Secure plans are priced on request.</li>
+    </ul>
+
+    <h3 id="flyway">Flyway</h3>
+    <p>Flyway runs versioned SQL migrations on 50+ databases. <code>flyway check -code</code> runs code analysis rules on migrations in all editions and can fail a build; change reports and drift checks are Enterprise. Its MCP server (in preview, Flyway 13+) lets agents keep a schema model in sync and generate and test migration scripts; most of its tools need an Enterprise license.</p>
+    <ul>
+      <li><strong>License and price:</strong> the engine on GitHub is Apache-2.0. Redgate lists Flyway Community as free and Flyway Enterprise with a 28-day trial and no public price.</li>
+    </ul>
+
+    <h3 id="sqitch">Sqitch</h3>
+    <p>Sqitch deploys plain SQL scripts (deploy, revert and verify) ordered by a plan file with declared dependencies, on PostgreSQL and 11 other engines. It has no review feature of its own: changes are reviewed as code, and verify scripts check each change after deploy. MIT licensed; last release January 2026.</p>
+
+    <h3 id="prisma">Prisma Migrate</h3>
+    <p>Prisma Migrate turns edits to <code>schema.prisma</code> into SQL migration files (<code>prisma migrate dev</code>), using a temporary shadow database to detect drift and warn about data loss. Review is reading the generated <code>migration.sql</code> in your pull request. Prisma's MCP server manages Prisma Postgres databases and other Prisma platform resources; it is not a migration review tool. Apache-2.0. Prisma ORM 7 is the current stable line; version 8 is in release candidate.</p>
+
+    <h2 id="postgres-only">Postgres-only tools</h2>
+
+    <h3 id="pgroll">pgroll</h3>
+    <p>pgroll, by Xata, runs zero-downtime, reversible migrations with expand/contract: old and new schema versions are served side by side through views until you complete or roll back. Migrations are JSON operations; <code>pgroll convert</code> turns SQL migration files into them. Postgres 14 or later, Apache-2.0.</p>
+    <ul>
+      <li><strong>Better choice when:</strong> you need to change a busy table without locking it or breaking running application versions.</li>
+    </ul>
+
+    <h3 id="pg-schema-diff">pg-schema-diff</h3>
+    <p>Stripe's pg-schema-diff compares a database with schema files in plain DDL and generates a plan, validated on a temporary database. It favors online changes (indexes built concurrently, constraints added as not valid then validated) and flags hazards that you must allow explicitly. Renames read as a drop and an add. CLI or Go library, Postgres 14 to 17, MIT.</p>
+
+    <h3 id="pgschema">pgschema</h3>
+    <p>pgschema brings a Terraform-style dump, edit, plan, apply workflow to Postgres 14 to 18. Its GitOps guide runs <code>pgschema plan</code> in CI and posts the plan on the pull request, then applies after merge. It plans on an embedded Postgres instead of a shadow database. It provides llms.txt files for agents but no MCP server. Apache-2.0 and free; sponsored by Bytebase.</p>
+
+    <h3 id="supabase">Supabase CLI</h3>
+    <p><code>supabase db diff</code> compares your database with a shadow database built from your migrations and, with <code>-f</code>, saves the result as a migration. pg-delta is now its default diff engine, migra the fallback. <code>supabase db lint</code> runs <code>plpgsql_check</code> and can fail CI. Supabase's MCP server has <code>list_migrations</code> and <code>apply_migration</code> tools and a read-only mode. MIT; built for Supabase projects.</p>
+
+    <h3 id="migra">migra</h3>
+    <p>migra diffed two live Postgres databases and printed the SQL between them. It is officially deprecated: version 3.0.1663481299 (September 18, 2022) was the final release. Its README points to a successor project, results.</p>
+
+    <h2 id="choose">How to choose</h2>
+    <ul>
+      <li><strong>A team review UI with approvals, across several database engines, including deployment:</strong> Bytebase. Liquibase Secure and Flyway Enterprise if you already run their migrations.</li>
+      <li><strong>A review UI for Postgres schemas only, with diffs on a graph and generated migrations, without giving the tool database access:</strong> romulus.</li>
+      <li><strong>Lint in CI, as pull request comments:</strong> Atlas (<code>migrate lint</code>, Pro), Bytebase SQL review, pgschema plans for Postgres, Flyway <code>check -code</code>.</li>
+      <li><strong>Zero-downtime changes on busy tables:</strong> pgroll. pg-schema-diff for online index and constraint changes with hazards flagged.</li>
+      <li><strong>Declarative schema-as-code:</strong> Atlas across engines; pgschema or pg-schema-diff for Postgres.</li>
+      <li><strong>AI agent workflows (MCP):</strong> Bytebase (proposes changes as reviewable issues), romulus (schema versions, drafts and migrations, without a database connection), Supabase (on a Supabase project), Liquibase Secure and Flyway Enterprise (preview) for changelogs and migration scripts. Atlas uses agent skills instead.</li>
+      <li><strong>No database credentials in the review tool:</strong> romulus works from SQL text alone. Every other tool here connects to a database, at least a dev or shadow one, to plan, lint or apply.</li>
+      <li><strong>Plain SQL scripts, any engine, no platform:</strong> Sqitch or Flyway Community.</li>
+    </ul>
+
+    <h2 id="sources">Sources</h2>
+    <p>Each tool's own site, documentation or repository, read on December 18, 2026. Release dates and licenses from GitHub the same day.</p>
+    <ol class="sources">
+      <li><a href="https://github.com/bytebase/bytebase">bytebase/bytebase</a> README and <a href="https://github.com/bytebase/bytebase/blob/main/LICENSE">LICENSE</a>; <a href="https://www.bytebase.com/pricing/">Bytebase pricing</a>; <a href="https://docs.bytebase.com/integrations/mcp">Bytebase MCP</a>; <a href="https://docs.bytebase.com/gitops/migration-based-workflow/sql-review-ci">SQL Review CI</a>; <a href="https://docs.bytebase.com/sql-review/review-rules">SQL review rules</a>.</li>
+      <li><a href="https://atlasgo.io/versioned/lint">Atlas migrate lint</a>; <a href="https://atlasgo.io/community-edition">Atlas Community Edition</a>; <a href="https://atlasgo.io/pricing">Atlas pricing</a>; <a href="https://atlasgo.io/guides/ai-tools/agent-skills">Atlas Agent Skills</a>; <a href="https://github.com/ariga/atlas">ariga/atlas</a> (v1.4.0, November 17, 2026).</li>
+      <li><a href="https://github.com/liquibase/liquibase/blob/master/LICENSE.txt">Liquibase LICENSE</a> (FSL-1.1-ALv2; v5.0.5, December 9, 2026); <a href="https://www.liquibase.com/pricing">Liquibase pricing</a>; <a href="https://docs.liquibase.com/secure/governance-6-0/what-are-policy-checks">What are policy checks</a>; <a href="https://docs.liquibase.com/ai-changelog-generator/get-started-1-0">AI Changelog Generator</a> and <a href="https://docs.liquibase.com/ai-changelog-generator/get-started-1-0/install/configure-claude-code-cli">its Claude Code setup</a>.</li>
+      <li><a href="https://github.com/flyway/flyway">flyway/flyway</a> README (Apache-2.0; 13.15.0, December 16, 2026); <a href="https://www.red-gate.com/products/flyway/editions">Flyway editions</a>; <a href="https://documentation.red-gate.com/fd/check-277578869.html">Flyway check</a>; <a href="https://documentation.red-gate.com/fd/flyway-mcp-server-350192418.html">Flyway MCP Server</a>.</li>
+      <li><a href="https://github.com/sqitchers/sqitch">sqitchers/sqitch</a> README (v1.6.1, January 6, 2026); <a href="https://sqitch.org/">sqitch.org</a>.</li>
+      <li><a href="https://github.com/xataio/pgroll">xataio/pgroll</a> README (v0.16.3, September 8, 2026); <a href="https://pgroll.com/docs/latest/cli/convert">pgroll convert</a>.</li>
+      <li><a href="https://github.com/stripe/pg-schema-diff">stripe/pg-schema-diff</a> README (v1.0.10, December 8, 2026).</li>
+      <li><a href="https://github.com/pgplex/pgschema">pgplex/pgschema</a> README (v2.0.2, December 16, 2026); <a href="https://www.pgschema.com/workflow/gitops">pgschema GitOps</a>; <a href="https://www.pgschema.com/coding-agent">pgschema for coding agents</a>.</li>
+      <li><a href="https://github.com/djrobstep/migra">djrobstep/migra</a> README: deprecated, final release September 18, 2022.</li>
+      <li><a href="https://supabase.com/docs/reference/cli/supabase-db-diff">supabase db diff</a> and <code>db lint</code>; <a href="https://supabase.com/docs/guides/ai-tools/mcp">Supabase MCP Server</a>; <a href="https://github.com/supabase/cli">supabase/cli</a> (MIT; v3.7.0, December 17, 2026).</li>
+      <li><a href="https://www.prisma.io/docs/orm/prisma-migrate/getting-started">Prisma Migrate getting started</a>; <a href="https://www.prisma.io/docs/orm/prisma-migrate/understanding-prisma-migrate/shadow-database">shadow database</a>; <a href="https://www.prisma.io/docs/orm/reference/supported-databases">supported databases</a>; <a href="https://www.prisma.io/docs/ai/tools/mcp-server">Prisma MCP server</a>; <a href="https://github.com/prisma/prisma">prisma/prisma</a> (Apache-2.0; 7.10.1, October 19, 2026; 8.0.0 release candidates).</li>
+      <li><a href="/">romulus</a>, <a href="/#pricing">its pricing</a> and <a href="/guides/postgres-mcp-server">MCP guide</a>; <a href="https://github.com/lupidae/romulus">lupidae/romulus</a> (AGPL-3.0); <a href="https://remus.lupidae.com">remus</a>.</li>
+    </ol>
+
+    <section class="cta-panel" aria-labelledby="cta-title">
+      <h2 id="cta-title">Review your own schema changes</h2>
+      <p>Upload your schema as SQL or import your migrations, compare any two versions, and get approvals before the migration ships. romulus never connects to your database. Free for one person; flat plans for teams; or the whole product on your own servers.</p>
+      <div class="cta-row">
+        <a class="button primary large" href="/app/signin">Start free</a>
+        <a class="button secondary large" href="https://github.com/lupidae/romulus/tree/main/docs/self-host"><svg class="icon" aria-hidden="true"><use href="#i-server"/></svg>Self-host it</a>
+      </div>
+    </section>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <a class="wordmark" href="/" aria-label="romulus, home">
+        <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
+        <span>romulus</span>
+      </a>
+      <p>Made by <a href="https://github.com/lupidae">lupidae</a>, with its twin, <a href="https://remus.lupidae.com">remus</a>.</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://github.com/lupidae/romulus">GitHub</a>
+      <a href="https://github.com/lupidae/romulus/tree/main/docs/self-host">Self-host docs</a>
+      <a href="https://github.com/lupidae/romulus/blob/main/SECURITY.md">Security policy</a>
+      <a href="mailto:romulus@lupidae.com">Contact</a>
+      <a href="/app/signin">Sign in</a>
+    </nav>
+    <fieldset class="theme-switch" data-theme-switch>
+      <legend class="sr-only">Theme</legend>
+      <label title="System"><input type="radio" name="theme" value="system" checked><svg class="icon" aria-hidden="true"><use href="#i-computer"/></svg><span class="sr-only">System</span></label>
+      <label title="Light"><input type="radio" name="theme" value="light"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr-only">Light</span></label>
+      <label title="Dark"><input type="radio" name="theme" value="dark"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><span class="sr-only">Dark</span></label>
+    </fieldset>
+  </div>
+  <div class="container">
+    <nav class="footer-more" aria-label="Comparisons and guides">
+      <a href="/compare/atlas">romulus vs Atlas</a>
+      <a href="/compare/bytebase">romulus vs Bytebase</a>
+      <a href="/compare/chartdb">romulus vs ChartDB</a>
+      <a href="/compare/dbdiagram">romulus vs dbdiagram.io</a>
+      <a href="/compare/drawsql">romulus vs DrawSQL</a>
+      <a href="/guides/test-prisma-migrations">Test Prisma migrations</a>
+      <a href="/guides/postgres-schema-diff">Postgres schema diff</a>
+      <a href="/guides/postgres-mcp-server">Connect an AI agent (MCP)</a>
+      <a href="/guides/postgres-schema-review-tools" aria-current="page">Postgres schema review tools</a>
+    </nav>
+  </div>
+  <div class="container footer-base">
+    <p>romulus is open source, under the <a href="https://github.com/lupidae/romulus/blob/main/LICENSE">AGPL-3.0</a>.</p>
+    <nav class="footer-legal" aria-label="Legal">
+      <a href="/legal-notice">Legal notice</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/legal/privacy">Privacy</a>
+      <a href="/legal/dpa">DPA (for businesses)</a>
+    </nav>
+  </div>
+</footer>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

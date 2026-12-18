@@ -1,0 +1,264 @@
+<!doctype html>
+<!--
+  romulus vs dbdiagram.io: every claim about dbdiagram.io was checked on 2026-12-18 against its own pages:
+    https://dbdiagram.io/pricing
+    https://docs.dbdiagram.io/
+    https://docs.dbdiagram.io/collaborations
+    https://docs.dbdiagram.io/version-history
+    https://docs.dbdiagram.io/dbdocs/features/schema-changelog/
+    https://docs.dbdiagram.io/ai-assistant
+    https://docs.dbdiagram.io/cli
+    https://docs.dbdiagram.io/api/v1
+    https://docs.dbdiagram.io/security-and-compliance/data-security
+    https://dbml.dbdiagram.io/home
+    https://dbml.dbdiagram.io/cli
+    https://github.com/holistics/dbml
+  Not verified, and worded accordingly on the page:
+    - Whether the $8 and $75 shown on the pricing page are monthly prices or yearly prices per month (the page's toggle offers both; its upgrade links default to yearly).
+    - Which SQL dialects the dbdiagram.io app itself imports and exports, and how its "Import Schema from Database" works: the docs read do not say. The table cites DBML's CLI instead.
+    - No MCP server, migration generation, comment threads or self-hosted edition was found in the pages read: stated as "in the pages we read".
+  Re-read these pages and change the dates (here, the meta line, Sources, JSON-LD, sitemap) when you edit this comparison.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>romulus vs dbdiagram.io: Postgres schema review or ER diagrams</title>
+<meta name="description" content="dbdiagram.io draws and shares ER diagrams from DBML; romulus versions, diffs, reviews and tests Postgres schema changes. An honest table, dated.">
+<link rel="canonical" href="https://romulus.lupidae.com/compare/dbdiagram">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+<script>
+  // Before first paint: the theme the visitor chose here or in the app (same
+  // key; without one, tokens.css follows the system), and a flag for the CSS
+  // that waits on app.js.
+  (function (root) {
+    root.classList.add("js");
+    try {
+      var t = localStorage.getItem("romulus-theme");
+      if (t === "light" || t === "dark") root.classList.add(t);
+    } catch (e) {}
+  })(document.documentElement);
+</script>
+<link rel="preload" href="/fonts/inter-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="romulus">
+<meta property="og:url" content="https://romulus.lupidae.com/compare/dbdiagram">
+<meta property="og:title" content="romulus vs dbdiagram.io: Postgres schema review or ER diagrams">
+<meta property="og:description" content="dbdiagram.io draws and shares ER diagrams from DBML; romulus versions, diffs, reviews and tests Postgres schema changes. An honest table, dated.">
+<meta property="og:image" content="https://romulus.lupidae.com/og/compare-dbdiagram.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="romulus vs dbdiagram.io, with romulus comparing two versions of a schema: the changes, the graph and the SQL.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="romulus vs dbdiagram.io: Postgres schema review or ER diagrams">
+<meta name="twitter:description" content="dbdiagram.io draws and shares ER diagrams from DBML; romulus versions, diffs, reviews and tests Postgres schema changes. An honest table, dated.">
+<meta name="twitter:image" content="https://romulus.lupidae.com/og/compare-dbdiagram.png">
+<meta name="twitter:image:alt" content="romulus vs dbdiagram.io, with romulus comparing two versions of a schema: the changes, the graph and the SQL.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "romulus vs dbdiagram.io",
+  "description": "dbdiagram.io draws and shares ER diagrams from DBML; romulus versions, diffs, reviews and tests Postgres schema changes. An honest table, dated.",
+  "url": "https://romulus.lupidae.com/compare/dbdiagram",
+  "image": "https://romulus.lupidae.com/og/compare-dbdiagram.png",
+  "datePublished": "2026-12-18",
+  "dateModified": "2026-12-18",
+  "author": {
+    "@type": "Organization",
+    "name": "lupidae",
+    "url": "https://github.com/lupidae"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "lupidae",
+    "url": "https://github.com/lupidae"
+  }
+}
+</script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <!-- Iconoir, the app's icon set (web/src/components/icons). -->
+  <symbol id="i-mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" class="mark-bg"/><path d="M11.5 23V13.75A4.75 4.75 0 0 1 16.25 9H17" fill="none" stroke-width="2.75" stroke-linecap="round" class="mark-fg-stroke"/><circle cx="21.5" cy="9" r="2.4" class="mark-fg"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M16 22.027v-2.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7a5.44 5.44 0 0 0-1.5-3.75a5.07 5.07 0 0 0-.09-3.77s-1.18-.35-3.91 1.48a13.4 13.4 0 0 0-7 0c-2.73-1.83-3.91-1.48-3.91-1.48A5.07 5.07 0 0 0 5 5.797a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7a3.37 3.37 0 0 0-.94 2.58v2.87"/><path d="M9 20.027c-3 .973-5.5 0-7-3"/></g></symbol>
+  <symbol id="i-computer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2 21h15m4 0h1"/><path d="M2 16.4V3.6a.6.6 0 0 1 .6-.6h18.8a.6.6 0 0 1 .6.6v12.8a.6.6 0 0 1-.6.6H2.6a.6.6 0 0 1-.6-.6Z"/></g></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 18a6 6 0 1 0 0-12a6 6 0 0 0 0 12m10-6h1M12 2V1m0 22v-1m8-2l-1-1m1-15l-1 1M4 20l1-1M4 4l1 1m-4 7h1"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 11.507a9.493 9.493 0 0 0 18 4.219c-8.507 0-12.726-4.22-12.726-12.726A9.49 9.49 0 0 0 3 11.507"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M4 19V5a2 2 0 0 1 2-2h13.4a.6.6 0 0 1 .6.6v13.114M6 17h14M6 21h14"/><path stroke-linejoin="round" d="M6 21a2 2 0 1 1 0-4"/><path d="M9 7h6"/></g></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="m6 18.01l.01-.011M6 6.01l.01-.011"/><path d="M2 9.4V2.6a.6.6 0 0 1 .6-.6h18.8a.6.6 0 0 1 .6.6v6.8a.6.6 0 0 1-.6.6H2.6a.6.6 0 0 1-.6-.6Zm0 12v-6.8a.6.6 0 0 1 .6-.6h18.8a.6.6 0 0 1 .6.6v6.8a.6.6 0 0 1-.6.6H2.6a.6.6 0 0 1-.6-.6Z"/></g></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M19.4 20H9.6a.6.6 0 0 1-.6-.6V9.6a.6.6 0 0 1 .6-.6h9.8a.6.6 0 0 1 .6.6v9.8a.6.6 0 0 1-.6.6"/><path d="M15 9V4.6a.6.6 0 0 0-.6-.6H4.6a.6.6 0 0 0-.6.6v9.8a.6.6 0 0 0 .6.6H9"/></g></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 17h7M5 7l5 5l-5 5"/></symbol>
+</svg>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" data-header>
+  <div class="container header-inner">
+    <a class="wordmark" href="/" aria-label="romulus, home">
+      <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
+      <span>romulus</span>
+    </a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="/#versions">Product</a>
+      <a href="/#ci">CI</a>
+      <a href="/#mcp">MCP</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#self-host">Self-host</a>
+      <a href="/#faq">FAQ</a>
+    </nav>
+    <div class="header-actions">
+      <a class="button ghost header-github" href="https://github.com/lupidae/romulus" aria-label="romulus on GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
+      <a class="button ghost" href="/app/signin">Sign in</a>
+      <a class="button secondary header-cta" href="/app/signin">Start free</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="container article">
+  <article class="article-inner">
+    <p class="kicker">Comparison</p>
+    <h1>romulus vs dbdiagram.io</h1>
+    <p class="answer">dbdiagram.io draws an entity-relationship diagram from DBML, a small schema language you type, and shares it as a link, an embed, an image or published docs, whatever your database. romulus is where a Postgres team keeps every version of its schema, compares any two, designs the next one together in SQL and on a table graph, and gets the migration between them for its own tool, tested on generated rows on Postgres 17 databases; it never connects to your database. Pick dbdiagram.io to sketch and share a diagram quickly, romulus to review and ship schema changes as a team.</p>
+    <p class="article-meta"><span>Compared on <time datetime="2026-12-18">December 18, 2026</time>, from dbdiagram.io's own pages</span><a href="#sources">Sources</a></p>
+
+    <h2 id="short">In short</h2>
+    <ul>
+      <li><strong>dbdiagram.io draws; romulus reviews.</strong> In dbdiagram.io you type DBML and the diagram follows, then you export SQL for the whole schema, an image or a PDF. romulus keeps each version of the schema and writes the migration from one to the next, for the tool you deploy with.</li>
+      <li><strong>dbdiagram.io is quicker to start and easier to share.</strong> Free with up to 10 diagrams and unlimited viewers, public links and embeds, docs on dbdocs.io; DBML is open source and not tied to one engine.</li>
+      <li><strong>romulus goes further on Postgres.</strong> Each change compiled in a real Postgres of your major, migrations marked by what they can do to existing rows and run up and down on generated rows (Postgres 17 databases for now), threads and approvals on the change.</li>
+    </ul>
+
+    <h2 id="table">Side by side</h2>
+    <div class="table-frame" role="region" aria-labelledby="table" tabindex="0">
+      <table>
+        <thead>
+          <tr><th scope="col">What</th><th scope="col">romulus</th><th scope="col">dbdiagram.io</th><th scope="col">Stronger</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Databases</th><td>Postgres only, majors 15, 16, 17 and 18.</td><td>DBML is not tied to an engine. Its open-source CLI writes SQL for PostgreSQL, MySQL, SQL Server and Oracle, and reads schemas from those, Snowflake and BigQuery.</td><td><span class="edge them">dbdiagram.io</span></td></tr>
+          <tr><th scope="row">Writing the schema</th><td>SQL, Postgres's own, or edits on the table graph that romulus writes back as SQL; a draft can also be written as the migration itself.</td><td>DBML, typed beside the diagram, or imported from SQL; an AI assistant (beta, paid plans) edits it from a conversation.</td><td><span class="edge">Different</span></td></tr>
+          <tr><th scope="row">Checking it</th><td>Each change compiles in a sandbox running the database's own Postgres version, and errors point at the line that caused them.</td><td>DBML is checked as DBML; the pages we read describe no compile against a database.</td><td><span class="edge us">romulus</span></td></tr>
+          <tr><th scope="row">Access to your databases</th><td>None. The schema arrives as SQL, as migration files, or pushed from CI by <a href="https://remus.lupidae.com">remus</a>.</td><td>The app stores only the schema you author, never rows. DBML's CLI (<code>db2dbml</code>) reads a schema from a connection string, on your machine.</td><td><span class="edge">Even</span></td></tr>
+          <tr><th scope="row">History and diffs</th><td>Every version kept and never edited; any two compared as a list, on the graph and in SQL; a time machine over the whole history.</td><td>Version history on paid plans: restore an earlier version or make a copy of it. dbdocs' Schema Changelog lists what each published build added, removed or changed, with a DBML diff (14 days of it on Free).</td><td><span class="edge us">romulus</span></td></tr>
+          <tr><th scope="row">Migrations</th><td>Writes the migration between two versions for plain SQL, sqlx, Flyway, Prisma, dbmate or golang-migrate, renames detected; each statement marked when it deletes data, can fail on existing rows, or widens access through row-level security.</td><td>Exports SQL that creates the whole schema. No migration between two versions in the pages we read.</td><td><span class="edge us">romulus</span></td></tr>
+          <tr><th scope="row">Testing on data</th><td>On a database targeting Postgres 17, every migration can run up and down on a playground of generated rows, nothing to write: rows counted and compared, statements timed; <code>romulus test</code> in CI. Playgrounds run 17 only for now: on 15, 16 or 18, migrations compile and diff but are not tested on rows.</td><td>None in the pages we read.</td><td><span class="edge us">romulus</span></td></tr>
+          <tr><th scope="row">Collaboration and review</th><td>Threads on a table, a column, a statement or a spot on the graph; mentions; required approvals (1 on Starter, up to 10 on Team); a reviewer role that comments and approves without editing.</td><td>Real-time co-editing on paid plans; sticky notes on the diagram; a shared workspace with 3 editors on Team. No comment threads or approvals in the pages we read.</td><td><span class="edge us">romulus</span></td></tr>
+          <tr><th scope="row">Sharing the diagram</th><td>Inside your organization, with roles, members unlimited on paid plans. An admin can export everything as one ZIP: every version's SQL, the migrations, open drafts and comments.</td><td>Public, password-protected or private links with unlimited viewers; embeds in Notion, Confluence or your site; PNG, SVG and PDF; docs published to dbdocs.io.</td><td><span class="edge them">dbdiagram.io</span></td></tr>
+          <tr><th scope="row">AI agents</th><td>An MCP server at <code>/api/mcp</code>, signing in with OAuth or a token: an agent reads, drafts, tests and asks for review, under your roles and rules.</td><td>An AI assistant in the editor (beta, paid plans); a skill its CLI installs for Claude Code, Codex or Copilot, which edit a local <code>.dbml</code> file and push it; a REST API in beta on paid plans. No MCP server in the pages we read.</td><td><span class="edge">Different</span></td></tr>
+          <tr><th scope="row">License</th><td>AGPL-3.0, the whole product.</td><td>DBML and its tools are open source (Apache-2.0); dbdiagram.io is a hosted service.</td><td><span class="edge">Different</span></td></tr>
+          <tr><th scope="row">Self-hosting</th><td>Free, the whole product, one organization per install: an install script (Docker) or a Helm chart.</td><td>No self-hosted edition in the pages we read; its servers are in the EU (Frankfurt).</td><td><span class="edge us">romulus</span></td></tr>
+          <tr><th scope="row">Price</th><td>Free for one person; then €19, €49 or €149 a month per organization, members unlimited.</td><td>Free (10 diagrams, one editor); Personal Pro listed at $8 a month; Team at $75 a month with 3 editors, $5 per extra editor; Custom on quote. Yearly billing is advertised as up to 42% cheaper.</td><td><span class="edge">Depends on use</span></td></tr>
+          <tr><th scope="row">Compliance</th><td>No certification claimed.</td><td>SOC 2 Type II, per its pricing page.</td><td><span class="edge them">dbdiagram.io</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="dbdiagram-better">Where dbdiagram.io is the better choice</h2>
+    <ul>
+      <li>You want a diagram in minutes: type a few lines of DBML, get the picture, share it with a link or embed it in your docs.</li>
+      <li>Your schemas are not only Postgres, or you want a schema language that is not tied to one engine.</li>
+      <li>Your readers are outside the team: public pages, unlimited viewers, documentation published on dbdocs.io.</li>
+      <li>A picture or a SQL file is the end product, and migrations and reviews happen elsewhere.</li>
+    </ul>
+
+    <h2 id="romulus-better">Where romulus is the better choice</h2>
+    <ul>
+      <li>You are on Postgres and the diagram is where the work starts: each change versioned, compared with any other version, discussed on the column it touches and approved.</li>
+      <li>You want the migration written for your tool, its risky statements marked, and tried on rows before merge (<a href="/guides/test-prisma-migrations">an example with Prisma</a>). For now this needs a database targeting Postgres 17: other majors compile and diff, and their playgrounds are planned.</li>
+      <li>You want the versions to follow what is deployed: remus pushes the real schema from your CI, and romulus never sees a connection string.</li>
+      <li>You want the whole product open source, self-hosted for free, or a flat price whatever the team's size.</li>
+    </ul>
+
+    <h2 id="seen">A diff in romulus</h2>
+    <p>Two versions of a schema compared in romulus, captured from a local install: what changed as a list, on the graph and in SQL, which is where a migration starts.</p>
+    <figure class="shot" data-og-shift="220">
+      <img src="/img/romulus-diff.webp" width="1600" height="1000" loading="lazy" alt="romulus comparing v1 and v2 of a billing schema: on the left, 5 changes (1 table added, 2 changed, 1 removed, 1 enum added) with each column change listed; in the middle, the table graph with customers and invoices marked Changed, notes Removed and refunds Added; on the right, the two SQLs merged, the new enum and the renamed column highlighted.">
+      <figcaption>Two versions of a sample billing schema in a local install of romulus on October 24, 2026. A banner says the rename below reads as removed and added in the list, and that the migration keeps its data.</figcaption>
+    </figure>
+
+    <h2 id="together">Using both</h2>
+    <p>They don't exclude each other. A schema enters romulus as SQL, so one sketched in dbdiagram.io and exported for PostgreSQL can become a database's first version, then change through drafts and review. The other way, DBML's CLI turns a <code>pg_dump --schema-only</code> into DBML, for a diagram or docs that readers outside the team can open.</p>
+
+    <h2 id="sources">Sources</h2>
+    <p>dbdiagram.io's and DBML's own pages, read on December 18, 2026. Their plans and features change: check them for what is current.</p>
+    <ol class="sources">
+      <li><a href="https://dbdiagram.io/pricing">dbdiagram.io/pricing</a>: plans, prices, editors, viewers, sharing, embeds, export formats, SOC 2 Type II.</li>
+      <li><a href="https://docs.dbdiagram.io/">Docs</a>, <a href="https://docs.dbdiagram.io/collaborations">real-time collaboration</a> and <a href="https://docs.dbdiagram.io/version-history">version history</a>: paid plans, restore and copy.</li>
+      <li><a href="https://docs.dbdiagram.io/dbdocs/features/schema-changelog/">Schema Changelog</a> (dbdocs): changes per build, the DBML diff, 14 days on Free.</li>
+      <li><a href="https://docs.dbdiagram.io/ai-assistant">AI assistant</a>, <a href="https://docs.dbdiagram.io/cli">dbdiagram CLI</a> (push, pull, the agent skill) and <a href="https://docs.dbdiagram.io/api/v1">API</a> (beta, paid plans).</li>
+      <li><a href="https://docs.dbdiagram.io/security-and-compliance/data-security">Data security</a>: the schema only, never rows; servers in Frankfurt.</li>
+      <li><a href="https://dbml.dbdiagram.io/home">DBML</a>, <a href="https://dbml.dbdiagram.io/cli">DBML CLI</a> (<code>dbml2sql</code>, <code>sql2dbml</code>, <code>db2dbml</code>) and <a href="https://github.com/holistics/dbml">its repository</a> (Apache-2.0).</li>
+      <li>romulus: <a href="/#pricing">pricing</a>, <a href="https://github.com/lupidae/romulus">the repository</a> and <a href="https://github.com/lupidae/romulus/tree/main/docs">its docs</a>.</li>
+    </ol>
+
+    <section class="cta-panel" aria-labelledby="cta-title">
+      <h2 id="cta-title">Try romulus on your schema</h2>
+      <p>Upload a <code>pg_dump --schema-only</code> or import your migrations folder, and your team can open the first draft on it. Free for one person; flat plans for teams; or the whole product on your own servers.</p>
+      <div class="cta-row">
+        <a class="button primary large" href="/app/signin">Start free</a>
+        <a class="button secondary large" href="https://github.com/lupidae/romulus/tree/main/docs/self-host"><svg class="icon" aria-hidden="true"><use href="#i-server"/></svg>Self-host it</a>
+      </div>
+    </section>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <a class="wordmark" href="/" aria-label="romulus, home">
+        <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
+        <span>romulus</span>
+      </a>
+      <p>Made by <a href="https://github.com/lupidae">lupidae</a>, with its twin, <a href="https://remus.lupidae.com">remus</a>.</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://github.com/lupidae/romulus">GitHub</a>
+      <a href="https://github.com/lupidae/romulus/tree/main/docs/self-host">Self-host docs</a>
+      <a href="https://github.com/lupidae/romulus/blob/main/SECURITY.md">Security policy</a>
+      <a href="mailto:romulus@lupidae.com">Contact</a>
+      <a href="/app/signin">Sign in</a>
+    </nav>
+    <fieldset class="theme-switch" data-theme-switch>
+      <legend class="sr-only">Theme</legend>
+      <label title="System"><input type="radio" name="theme" value="system" checked><svg class="icon" aria-hidden="true"><use href="#i-computer"/></svg><span class="sr-only">System</span></label>
+      <label title="Light"><input type="radio" name="theme" value="light"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr-only">Light</span></label>
+      <label title="Dark"><input type="radio" name="theme" value="dark"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><span class="sr-only">Dark</span></label>
+    </fieldset>
+  </div>
+  <div class="container">
+    <nav class="footer-more" aria-label="Comparisons and guides">
+      <a href="/compare/atlas">romulus vs Atlas</a>
+      <a href="/compare/bytebase">romulus vs Bytebase</a>
+      <a href="/compare/chartdb">romulus vs ChartDB</a>
+      <a href="/compare/dbdiagram" aria-current="page">romulus vs dbdiagram.io</a>
+      <a href="/compare/drawsql">romulus vs DrawSQL</a>
+      <a href="/guides/test-prisma-migrations">Test Prisma migrations</a>
+      <a href="/guides/postgres-schema-diff">Postgres schema diff</a>
+      <a href="/guides/postgres-mcp-server">Connect an AI agent (MCP)</a>
+      <a href="/guides/postgres-schema-review-tools">Postgres schema review tools</a>
+    </nav>
+  </div>
+  <div class="container footer-base">
+    <p>romulus is open source, under the <a href="https://github.com/lupidae/romulus/blob/main/LICENSE">AGPL-3.0</a>.</p>
+    <nav class="footer-legal" aria-label="Legal">
+      <a href="/legal-notice">Legal notice</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/legal/privacy">Privacy</a>
+      <a href="/legal/dpa">DPA (for businesses)</a>
+    </nav>
+  </div>
+</footer>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

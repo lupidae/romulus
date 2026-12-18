@@ -6,6 +6,7 @@
 <title>romulus: design, version and review your Postgres schema together</title>
 <meta name="description" content="DBA as a service for teams on Postgres. Keep every version of your schema, review any change as a diff, and design the next one live, in SQL and on the table graph.">
 <link rel="canonical" href="https://romulus.lupidae.com/">
+<meta name="msvalidate.01" content="9960BE6B08BCAB44E1B1FCF75BF5BFF3">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
@@ -33,6 +34,7 @@
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="alternate" type="text/markdown" href="/llms.txt" title="romulus for AI agents (llms.txt)">
 <link rel="manifest" href="/site.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="romulus">
@@ -51,14 +53,195 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "romulus",
-  "url": "https://romulus.lupidae.com/",
-  "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "Web",
-  "description": "DBA as a service for teams on Postgres: version, diff and design your schema together. Open source (AGPL-3.0), with flat paid plans, a free plan and free self-hosting.",
-  "license": "https://github.com/lupidae/romulus/blob/main/LICENSE",
-  "publisher": { "@type": "Organization", "name": "lupidae", "url": "https://github.com/lupidae" }
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://romulus.lupidae.com/#app",
+      "name": "romulus",
+      "alternateName": "romulus by lupidae",
+      "url": "https://romulus.lupidae.com/",
+      "applicationCategory": "DeveloperApplication",
+      "applicationSubCategory": "Database schema management",
+      "operatingSystem": "Web",
+      "description": "DBA as a service for teams on Postgres: version, diff and design your schema together, generate and test migrations, and let AI agents work on it through a built-in MCP server. Open source (AGPL-3.0), with flat paid plans, a free plan and free self-hosting.",
+      "featureList": [
+        "Version history of a PostgreSQL schema (15, 16, 17, 18)",
+        "Schema diff between any two versions, as a list, on a graph and as SQL",
+        "Collaborative schema drafts in SQL and on an ER diagram",
+        "Migration generation for plain SQL, sqlx, Flyway, Prisma, dbmate and golang-migrate, with renames detected",
+        "Destructive and failing migration statements flagged",
+        "Migration testing up and down on generated rows in a sandboxed Postgres playground",
+        "Schema review with comments and required approvals",
+        "Schema push from CI with remus; never connects to your database",
+        "Built-in MCP server for Claude, Claude Code, Cursor and any MCP client: https://romulus.lupidae.com/api/mcp",
+        "Self-hostable with Docker or Helm"
+      ],
+      "license": "https://github.com/lupidae/romulus/blob/main/LICENSE",
+      "isAccessibleForFree": true,
+      "offers": [
+        {
+          "@type": "Offer",
+          "name": "Free",
+          "price": "0",
+          "priceCurrency": "EUR",
+          "description": "For one person trying romulus on a real schema: 1 database, 50 versions.",
+          "url": "https://romulus.lupidae.com/#pricing"
+        },
+        {
+          "@type": "Offer",
+          "name": "Starter",
+          "price": "19",
+          "priceCurrency": "EUR",
+          "description": "Unlimited members, 3 databases, 500 versions per database.",
+          "url": "https://romulus.lupidae.com/#pricing"
+        },
+        {
+          "@type": "Offer",
+          "name": "Team",
+          "price": "49",
+          "priceCurrency": "EUR",
+          "description": "Unlimited members, 10 databases, unlimited versions, up to 10 required approvals.",
+          "url": "https://romulus.lupidae.com/#pricing"
+        },
+        {
+          "@type": "Offer",
+          "name": "Business",
+          "price": "149",
+          "priceCurrency": "EUR",
+          "description": "Unlimited members, 50 databases, priority email support.",
+          "url": "https://romulus.lupidae.com/#pricing"
+        }
+      ],
+      "sameAs": [
+        "https://github.com/lupidae/romulus",
+        "https://registry.modelcontextprotocol.io/v0/servers?search=com.lupidae/romulus"
+      ],
+      "publisher": {
+        "@type": "Organization",
+        "name": "lupidae",
+        "url": "https://github.com/lupidae",
+        "email": "romulus@lupidae.com"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://romulus.lupidae.com/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What does “DBA as a service” mean here?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "romulus does the schema work a DBA would keep for a team: it keeps every version, shows exactly what changed, checks each proposal in real Postgres, writes the migration for your tool and lets you try it on generated rows, all before anyone publishes it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does romulus connect to our production database?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. You upload SQL or migration files, or remus reads your database inside your own CI and pushes the schema. romulus never holds a connection string and never sees your data."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it replace our migrations?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No, it works with them. Import the history you have and keep running your tool: each change you design comes out as a migration file for it, plain SQL, sqlx, Flyway, Prisma, dbmate or golang-migrate."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work with my AI agent?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. romulus has an MCP server built in, so Claude Code, Claude Desktop, claude.ai, Cursor or any MCP client can read your schemas, draft a change, generate and test its migration, and ask for a review. It acts as you, with your role, and your organization's rules apply. See how to connect it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which is the source of truth, the SQL or the graph?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The SQL. Edits on the graph are written back as SQL statements, so the text is always what gets compiled and versioned. In a draft where you write the migration by hand, the migration is that text and the schema follows from it. Table positions and groups are saved next to it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which Postgres versions does it understand?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "15, 16, 17 and 18. Each database targets one, 17 by default: its drafts compile in that version's sandbox and its migrations are written for it. Pushes from remus carry whatever your own server's catalog says. Playgrounds run PostgreSQL 17 for now."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What data is in a playground?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Rows romulus generates from the schema, realistic values or edge cases, that respect its types, keys, checks and enums. Nothing comes from your database. The same seed gives the same rows, so a playground can always be built again."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do comments end up in our schema?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Threads are review history: they stay with the draft, then with the version it becomes. They never turn into COMMENT ON, and a --- line never stays in the SQL."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do people sign in?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "With single sign-on. An admin invites teammates with a one-time link, which only works for the verified email address it was made for. A self-hosted romulus also signs people in with an email and a password."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does it cost?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The hosted plans are in Pricing: flat monthly or yearly prices with unlimited members, for businesses and professionals, and a free one for one person. Choose a plan there and you subscribe as you create your organization: your business's details and the Terms, then the payment on Stripe. You can also start on Free; an admin moves the organization to a paid plan from its Billing page whenever it needs more. Self-hosting is free."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens when we reach a cap?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Nothing is deleted, and everything you have keeps working. Only adding more of what is capped waits, a database or a version for example, until you make room or move to a larger plan. Playground hours are the only metered resource: once a month's hours are used, playgrounds wait for the next month or a larger plan."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it really open source?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The API, the web app, the sandboxes and the playgrounds are all in the public repository, under the AGPL-3.0, and a self-hosted install is the whole product. Paid features for larger companies will come later under a separate license, in the repository's ee/ directory; the open-source product never depends on them."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can we host it ourselves?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, free, for one organization per install: on one host with Docker, on Kubernetes with Helm, or built from source. See the three ways, or read the self-host docs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can we move from hosted to self-hosted?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. On every plan, an admin can export the whole organization as one ZIP: every version's SQL, the migrations between versions, open drafts and every comment. Any member can export a single database. remus pushes your schema from CI to any romulus, hosted or your own, and a folder of migrations imports the same way."
+          }
+        }
+      ]
+    }
+  ]
 }
 </script>
 </head>
@@ -1104,8 +1287,13 @@
     <nav class="footer-more" aria-label="Comparisons and guides">
       <a href="/compare/atlas">romulus vs Atlas</a>
       <a href="/compare/bytebase">romulus vs Bytebase</a>
+      <a href="/compare/chartdb">romulus vs ChartDB</a>
+      <a href="/compare/dbdiagram">romulus vs dbdiagram.io</a>
+      <a href="/compare/drawsql">romulus vs DrawSQL</a>
       <a href="/guides/test-prisma-migrations">Test Prisma migrations</a>
       <a href="/guides/postgres-schema-diff">Postgres schema diff</a>
+      <a href="/guides/postgres-mcp-server">Connect an AI agent (MCP)</a>
+      <a href="/guides/postgres-schema-review-tools">Postgres schema review tools</a>
     </nav>
   </div>
   <div class="container footer-base">
