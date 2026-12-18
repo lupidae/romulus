@@ -15,6 +15,9 @@ const publicFile = (name: string) =>
 const pages = [
   { path: "/compare/atlas", h1: "romulus vs Atlas", rival: "atlasgo.io", stronger: "Atlas" },
   { path: "/compare/bytebase", h1: "romulus vs Bytebase", rival: "bytebase.com", stronger: "Bytebase" },
+  { path: "/compare/chartdb", h1: "romulus vs ChartDB", rival: "chartdb.io", stronger: "ChartDB" },
+  { path: "/compare/dbdiagram", h1: "romulus vs dbdiagram.io", rival: "dbdiagram.io", stronger: "dbdiagram.io" },
+  { path: "/compare/drawsql", h1: "romulus vs DrawSQL", rival: "drawsql.app", stronger: "DrawSQL" },
   { path: "/guides/test-prisma-migrations", h1: "How to test Prisma migrations before they reach production", rival: "prisma.io" },
   { path: "/guides/postgres-schema-diff", h1: "How to diff two Postgres schemas", rival: null },
 ] as const;

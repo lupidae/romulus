@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Connect Claude, Cursor or any AI agent to your Postgres schema (MCP)</title>
+<meta name="description" content="romulus has a built-in MCP server: add one URL to Claude, Claude Code, Cursor or VS Code and your agent can read your Postgres schemas, draft a change, generate and test its migration, and ask for review, without a database connection.">
+<link rel="canonical" href="https://romulus.lupidae.com/guides/postgres-mcp-server">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+<script>
+  // Before first paint: the theme the visitor chose here or in the app (same
+  // key; without one, tokens.css follows the system), and a flag for the CSS
+  // that waits on app.js.
+  (function (root) {
+    root.classList.add("js");
+    try {
+      var t = localStorage.getItem("romulus-theme");
+      if (t === "light" || t === "dark") root.classList.add(t);
+    } catch (e) {}
+  })(document.documentElement);
+</script>
+<link rel="preload" href="/fonts/inter-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="romulus">
+<meta property="og:url" content="https://romulus.lupidae.com/guides/postgres-mcp-server">
+<meta property="og:title" content="Connect Claude, Cursor or any AI agent to your Postgres schema (MCP)">
+<meta property="og:description" content="romulus has a built-in MCP server: add one URL to Claude, Claude Code, Cursor or VS Code and your agent can read your Postgres schemas, draft a change, generate and test its migration, and ask for review, without a database connection.">
+<meta property="og:image" content="https://romulus.lupidae.com/og.png">
+<meta property="og:image:alt" content="romulus, schema review for Postgres teams, with its MCP server.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Connect Claude, Cursor or any AI agent to your Postgres schema (MCP)">
+<meta name="twitter:description" content="romulus has a built-in MCP server: add one URL to Claude, Claude Code, Cursor or VS Code and your agent can read your Postgres schemas, draft a change, generate and test its migration, and ask for review, without a database connection.">
+<meta name="twitter:image" content="https://romulus.lupidae.com/og.png">
+<meta name="twitter:image:alt" content="romulus, schema review for Postgres teams, with its MCP server.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "HowTo",
+      "name": "Connect an AI agent to your Postgres schema with MCP",
+      "description": "romulus has a built-in MCP server: add one URL to Claude, Claude Code, Cursor or VS Code and your agent can read your Postgres schemas, draft a change, generate and test its migration, and ask for review, without a database connection.",
+      "url": "https://romulus.lupidae.com/guides/postgres-mcp-server",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "tool": [
+        {
+          "@type": "HowToTool",
+          "name": "An MCP client: Claude, Claude Code, Cursor or VS Code"
+        }
+      ],
+      "step": [
+        {
+          "@type": "HowToStep",
+          "name": "Add the server",
+          "text": "Add https://romulus.lupidae.com/api/mcp as a remote MCP server (Streamable HTTP), for example in Claude: Settings, Connectors, Add custom connector."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Sign in",
+          "text": "Approve the connection in romulus in your browser, read and write or read only."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Ask",
+          "text": "Ask your agent to import your schema, show a diff, or draft and test a migration."
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "Connect an AI agent to your Postgres schema with MCP",
+      "description": "romulus has a built-in MCP server: add one URL to Claude, Claude Code, Cursor or VS Code and your agent can read your Postgres schemas, draft a change, generate and test its migration, and ask for review, without a database connection.",
+      "url": "https://romulus.lupidae.com/guides/postgres-mcp-server",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "about": {
+        "@id": "https://romulus.lupidae.com/#app"
+      },
+      "author": {
+        "@type": "Organization",
+        "name": "lupidae",
+        "url": "https://github.com/lupidae"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "lupidae",
+        "url": "https://github.com/lupidae"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <!-- Iconoir, the app's icon set (web/src/components/icons). -->
+  <symbol id="i-mark" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" class="mark-bg"/><path d="M11.5 23V13.75A4.75 4.75 0 0 1 16.25 9H17" fill="none" stroke-width="2.75" stroke-linecap="round" class="mark-fg-stroke"/><circle cx="21.5" cy="9" r="2.4" class="mark-fg"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M16 22.027v-2.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7a5.44 5.44 0 0 0-1.5-3.75a5.07 5.07 0 0 0-.09-3.77s-1.18-.35-3.91 1.48a13.4 13.4 0 0 0-7 0c-2.73-1.83-3.91-1.48-3.91-1.48A5.07 5.07 0 0 0 5 5.797a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7a3.37 3.37 0 0 0-.94 2.58v2.87"/><path d="M9 20.027c-3 .973-5.5 0-7-3"/></g></symbol>
+  <symbol id="i-computer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M2 21h15m4 0h1"/><path d="M2 16.4V3.6a.6.6 0 0 1 .6-.6h18.8a.6.6 0 0 1 .6.6v12.8a.6.6 0 0 1-.6.6H2.6a.6.6 0 0 1-.6-.6Z"/></g></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 18a6 6 0 1 0 0-12a6 6 0 0 0 0 12m10-6h1M12 2V1m0 22v-1m8-2l-1-1m1-15l-1 1M4 20l1-1M4 4l1 1m-4 7h1"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 11.507a9.493 9.493 0 0 0 18 4.219c-8.507 0-12.726-4.22-12.726-12.726A9.49 9.49 0 0 0 3 11.507"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"><path d="M4 19V5a2 2 0 0 1 2-2h13.4a.6.6 0 0 1 .6.6v13.114M6 17h14M6 21h14"/><path stroke-linejoin="round" d="M6 21a2 2 0 1 1 0-4"/><path d="M9 7h6"/></g></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="m6 18.01l.01-.011M6 6.01l.01-.011"/><path d="M2 9.4V2.6a.6.6 0 0 1 .6-.6h18.8a.6.6 0 0 1 .6.6v6.8a.6.6 0 0 1-.6.6H2.6a.6.6 0 0 1-.6-.6Zm0 12v-6.8a.6.6 0 0 1 .6-.6h18.8a.6.6 0 0 1 .6.6v6.8a.6.6 0 0 1-.6.6H2.6a.6.6 0 0 1-.6-.6Z"/></g></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M19.4 20H9.6a.6.6 0 0 1-.6-.6V9.6a.6.6 0 0 1 .6-.6h9.8a.6.6 0 0 1 .6.6v9.8a.6.6 0 0 1-.6.6"/><path d="M15 9V4.6a.6.6 0 0 0-.6-.6H4.6a.6.6 0 0 0-.6.6v9.8a.6.6 0 0 0 .6.6H9"/></g></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13 17h7M5 7l5 5l-5 5"/></symbol>
+</svg>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header" data-header>
+  <div class="container header-inner">
+    <a class="wordmark" href="/" aria-label="romulus, home">
+      <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
+      <span>romulus</span>
+    </a>
+    <nav class="site-nav" aria-label="Sections">
+      <a href="/#versions">Product</a>
+      <a href="/#ci">CI</a>
+      <a href="/#mcp">MCP</a>
+      <a href="/#pricing">Pricing</a>
+      <a href="/#self-host">Self-host</a>
+      <a href="/#faq">FAQ</a>
+    </nav>
+    <div class="header-actions">
+      <a class="button ghost header-github" href="https://github.com/lupidae/romulus" aria-label="romulus on GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
+      <a class="button ghost" href="/app/signin">Sign in</a>
+      <a class="button secondary header-cta" href="/app/signin">Start free</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="container article">
+  <article class="article-inner">
+    <p class="kicker">Guide</p>
+    <h1>Connect an AI agent to your Postgres schema with MCP</h1>
+    <p class="answer">Add <code>https://romulus.lupidae.com/api/mcp</code> to your agent as a remote MCP server (Streamable HTTP) and sign in through your browser. Claude (claude.ai and Claude Desktop), Claude Code, Cursor, VS Code and any MCP client can then read your Postgres schemas, versions and diffs, draft a change, generate its migration with risky statements flagged, test it up and down on generated rows, and request a review, acting as you, with your role. Nothing to install, and romulus never connects to your database: it works from your SQL, your migration files or a schema pushed from CI.</p>
+    <p class="article-meta"><span>Written <time datetime="2026-12-18">December 18, 2026</time>, against romulus's MCP documentation</span><a href="#sources">Sources</a></p>
+
+    <h2 id="claude">Claude (claude.ai and Claude Desktop)</h2>
+    <ol>
+      <li>Open <strong>Settings</strong>, then <strong>Connectors</strong>, then <strong>Add custom connector</strong>.</li>
+      <li>Name it <code>romulus</code> and paste <code>https://romulus.lupidae.com/api/mcp</code>.</li>
+      <li>Click <strong>Connect</strong>: romulus opens in your browser. Sign in, choose read and write or read only, and click <strong>Allow</strong>.</li>
+    </ol>
+    <p>Claude reaches romulus from Anthropic's servers, so this works with romulus.lupidae.com or any self-hosted romulus reachable from the internet.</p>
+
+    <h2 id="claude-code">Claude Code</h2>
+    <div class="terminal dark">
+      <div class="terminal-bar">
+        <span class="terminal-title"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg><span>Add romulus to Claude Code</span></span>
+        <button class="copy-button" type="button" data-copy="#mcp-claude-code" aria-label="Copy the command"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label>Copy</span></button>
+      </div>
+<pre class="terminal-body"><code id="mcp-claude-code"><span class="cl">claude mcp add --transport http romulus https://romulus.lupidae.com/api/mcp</span></code></pre>
+    </div>
+    <p>Then type <code>/mcp</code>, choose romulus and <strong>Authenticate</strong>. Add <code>--scope user</code> to have romulus in every project.</p>
+
+    <h2 id="cursor">Cursor and VS Code</h2>
+    <p>In <code>~/.cursor/mcp.json</code> (or <code>.cursor/mcp.json</code> in a project):</p>
+    <div class="terminal dark">
+      <div class="terminal-bar">
+        <span class="terminal-title"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg><span>mcp.json</span></span>
+        <button class="copy-button" type="button" data-copy="#mcp-cursor" aria-label="Copy the configuration"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-copy-label>Copy</span></button>
+      </div>
+<pre class="terminal-body"><code id="mcp-cursor"><span class="cl">{</span><!--
+--><span class="cl">  "mcpServers": {</span><!--
+--><span class="cl">    "romulus": { "url": "https://romulus.lupidae.com/api/mcp" }</span><!--
+--><span class="cl">  }</span><!--
+--><span class="cl">}</span></code></pre>
+    </div>
+    <p>Cursor then shows romulus as needing a login: click it to approve. Any other client takes the same URL with the Streamable HTTP transport and finds how to sign in from it (OAuth 2.1). For CI and agents that cannot open a browser, create a personal access token in romulus and send it as <code>Authorization: Bearer …</code>.</p>
+
+    <h2 id="what">What your agent can do</h2>
+    <div class="table-frame" role="region" aria-labelledby="what" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Ask</th><th scope="col">Tools it uses</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">"What changed in our billing schema since last week?"</th><td><code>list_versions</code>, <code>diff_versions</code></td></tr>
+          <tr><th scope="row">"Which tables have a customer_id column?"</th><td><code>search_schema</code>, <code>get_schema</code></td></tr>
+          <tr><th scope="row">"Add a refunds table linked to invoices and test the migration."</th><td><code>create_draft</code>, <code>generate_migration</code>, <code>test_migration</code></td></tr>
+          <tr><th scope="row">"Import the migrations folder of this repo."</th><td><code>import_migrations</code>, <code>get_import</code></td></tr>
+          <tr><th scope="row">"Bring this pg_dump in as a new database."</th><td><code>create_database</code>, <code>push_schema</code>, <code>ci_setup</code></td></tr>
+          <tr><th scope="row">"Write the migration for Prisma into the repo and ask for review."</th><td><code>get_migration_files</code>, <code>request_review</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Long work (a migration test, a playground, an import) never holds a request open: the tool answers within 40 seconds with an id the agent polls. Prompts are included too: <code>onboard_database</code>, <code>review_draft</code>, <code>plan_safe_migration</code>, <code>import_migrations_folder</code> and <code>write_draft_migration</code>.</p>
+
+    <h2 id="safety">What it can't do</h2>
+    <ul>
+      <li><strong>Touch your database.</strong> romulus has no connection string. Playgrounds hold generated rows, never copies of yours.</li>
+      <li><strong>Go beyond your role.</strong> The agent acts as you: a reviewer's agent reads, a read-only token is only offered read tools, and your organization's approvals and required tests apply to agents too.</li>
+      <li><strong>Stay connected without you.</strong> Connected apps and tokens are listed in your account menu, with when each was last used; <strong>Disconnect</strong> cuts one off at once.</li>
+    </ul>
+
+    <h2 id="sources">Sources</h2>
+    <ol class="sources">
+      <li><a href="https://github.com/lupidae/romulus/blob/main/docs/mcp.md">romulus MCP documentation</a>: clients, tools, prompts, resources and access tokens.</li>
+      <li><a href="https://registry.modelcontextprotocol.io/v0/servers?search=com.lupidae/romulus">romulus in the official MCP Registry</a> (<code>com.lupidae/romulus</code>).</li>
+      <li><a href="https://modelcontextprotocol.io">Model Context Protocol</a>.</li>
+    </ol>
+
+    <section class="cta-panel" aria-labelledby="cta-title">
+      <h2 id="cta-title">Give your agent your schema</h2>
+      <p>Start free, add the URL to your agent, and ask it to import your schema. Free for one person; flat plans for teams; or the whole product on your own servers.</p>
+      <div class="cta-row">
+        <a class="button primary large" href="/app/signin">Start free</a>
+        <a class="button secondary large" href="https://github.com/lupidae/romulus/blob/main/docs/mcp.md"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>MCP docs</a>
+      </div>
+    </section>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <a class="wordmark" href="/" aria-label="romulus, home">
+        <svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>
+        <span>romulus</span>
+      </a>
+      <p>Made by <a href="https://github.com/lupidae">lupidae</a>, with its twin, <a href="https://remus.lupidae.com">remus</a>.</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://github.com/lupidae/romulus">GitHub</a>
+      <a href="https://github.com/lupidae/romulus/tree/main/docs/self-host">Self-host docs</a>
+      <a href="https://github.com/lupidae/romulus/blob/main/SECURITY.md">Security policy</a>
+      <a href="mailto:romulus@lupidae.com">Contact</a>
+      <a href="/app/signin">Sign in</a>
+    </nav>
+    <fieldset class="theme-switch" data-theme-switch>
+      <legend class="sr-only">Theme</legend>
+      <label title="System"><input type="radio" name="theme" value="system" checked><svg class="icon" aria-hidden="true"><use href="#i-computer"/></svg><span class="sr-only">System</span></label>
+      <label title="Light"><input type="radio" name="theme" value="light"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span class="sr-only">Light</span></label>
+      <label title="Dark"><input type="radio" name="theme" value="dark"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><span class="sr-only">Dark</span></label>
+    </fieldset>
+  </div>
+  <div class="container">
+    <nav class="footer-more" aria-label="Comparisons and guides">
+      <a href="/compare/atlas">romulus vs Atlas</a>
+      <a href="/compare/bytebase">romulus vs Bytebase</a>
+      <a href="/compare/chartdb">romulus vs ChartDB</a>
+      <a href="/compare/dbdiagram">romulus vs dbdiagram.io</a>
+      <a href="/compare/drawsql">romulus vs DrawSQL</a>
+      <a href="/guides/test-prisma-migrations">Test Prisma migrations</a>
+      <a href="/guides/postgres-schema-diff">Postgres schema diff</a>
+      <a href="/guides/postgres-mcp-server" aria-current="page">Connect an AI agent (MCP)</a>
+    </nav>
+  </div>
+  <div class="container footer-base">
+    <p>romulus is open source, under the <a href="https://github.com/lupidae/romulus/blob/main/LICENSE">AGPL-3.0</a>.</p>
+    <nav class="footer-legal" aria-label="Legal">
+      <a href="/legal-notice">Legal notice</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/legal/privacy">Privacy</a>
+      <a href="/legal/dpa">DPA (for businesses)</a>
+    </nav>
+  </div>
+</footer>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>
