@@ -492,14 +492,14 @@ pub const EXTENSIONS: &[ExtensionInfo] = &[
     },
     ExtensionInfo {
         name: "postgis",
-        version: "3.6.4",
+        version: "3.7.0",
         types: &["geometry", "geography", "box2d", "box3d"],
         functions: &[("st_makepoint", "geometry"), ("st_setsrid", "geometry")],
         requires: &[],
     },
     ExtensionInfo {
         name: "postgis_topology",
-        version: "3.6.4",
+        version: "3.7.0",
         types: &[],
         functions: &[],
         requires: &["postgis"],
@@ -545,7 +545,7 @@ pub const EXTENSIONS: &[ExtensionInfo] = &[
     },
     ExtensionInfo {
         name: "vector",
-        version: "0.8.7",
+        version: "1.0.0",
         types: &["vector", "halfvec", "sparsevec"],
         functions: &[],
         requires: &[],

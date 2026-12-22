@@ -22,8 +22,8 @@ FROM postgres:18.6 AS pg18
 # Only the chosen major's base is pulled (BuildKit skips unused stages).
 FROM pg${PG_MAJOR}
 
-ARG POSTGIS_VERSION=3.6.4+dfsg-2.pgdg13+1
-ARG PGVECTOR_VERSION=0.8.7-1.pgdg13+1
+ARG POSTGIS_VERSION=3.7.0+dfsg-3.pgdg13+1
+ARG PGVECTOR_VERSION=1.0.0-1.pgdg13+1
 
 # PG_MAJOR here is the base image's own (ENV PG_MAJOR), the major it runs.
 RUN apt-get update \
