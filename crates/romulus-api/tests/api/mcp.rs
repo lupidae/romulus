@@ -1402,18 +1402,37 @@ async fn the_preview_lists_every_tool_without_a_token_and_runs_none(db: PgPool) 
     assert_eq!(init.status, StatusCode::OK);
     let init = init.json();
     assert_eq!(init["result"]["serverInfo"]["name"], "romulus");
-    assert!(init["result"]["instructions"].as_str().unwrap().contains("/api/mcp"));
+    assert!(
+        init["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("/api/mcp")
+    );
 
     let list = preview(&app, "tools/list", json!({})).await;
     assert_eq!(list.status, StatusCode::OK);
     let tools = list.json()["result"]["tools"].as_array().unwrap().clone();
     assert!(tools.iter().any(|tool| tool["name"] == "whoami"));
-    assert!(tools.iter().any(|tool| tool["annotations"]["readOnlyHint"] == false));
+    assert!(
+        tools
+            .iter()
+            .any(|tool| tool["annotations"]["readOnlyHint"] == false)
+    );
 
-    let call = preview(&app, "tools/call", json!({ "name": "whoami", "arguments": {} })).await;
+    let call = preview(
+        &app,
+        "tools/call",
+        json!({ "name": "whoami", "arguments": {} }),
+    )
+    .await;
     let call = call.json();
     assert!(call.get("result").is_none());
-    assert!(call["error"]["message"].as_str().unwrap().contains("/api/mcp"));
+    assert!(
+        call["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("/api/mcp")
+    );
 
     // The real endpoint still challenges a client without a token.
     let real = app
