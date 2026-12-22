@@ -1376,3 +1376,74 @@ async fn an_agent_of_someone_who_never_accepted_the_terms_is_told_to_sign_in(db:
     assert_eq!(accepted.status, StatusCode::OK, "{}", accepted.json());
     agent.ok("list_databases", json!({})).await;
 }
+
+/// A request to the open preview, without a token.
+async fn preview(app: &TestApp, method: &str, params: Value) -> TestResponse {
+    let body = json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params });
+    app.send(
+        Request::post("/api/mcp/preview")
+            .header(header::CONTENT_TYPE, "application/json")
+            .header(header::ACCEPT, "application/json, text/event-stream")
+            .body(Body::from(body.to_string()))
+            .expect("request"),
+    )
+    .await
+}
+
+#[sqlx::test]
+async fn the_preview_lists_every_tool_without_a_token_and_runs_none(db: PgPool) {
+    let app = TestApp::new(db);
+    let init = preview(
+        &app,
+        "initialize",
+        json!({ "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "directory", "version": "1" } }),
+    )
+    .await;
+    assert_eq!(init.status, StatusCode::OK);
+    let init = init.json();
+    assert_eq!(init["result"]["serverInfo"]["name"], "romulus");
+    assert!(
+        init["result"]["instructions"]
+            .as_str()
+            .unwrap()
+            .contains("/api/mcp")
+    );
+
+    let list = preview(&app, "tools/list", json!({})).await;
+    assert_eq!(list.status, StatusCode::OK);
+    let tools = list.json()["result"]["tools"].as_array().unwrap().clone();
+    assert!(tools.iter().any(|tool| tool["name"] == "whoami"));
+    assert!(
+        tools
+            .iter()
+            .any(|tool| tool["annotations"]["readOnlyHint"] == false)
+    );
+
+    let call = preview(
+        &app,
+        "tools/call",
+        json!({ "name": "whoami", "arguments": {} }),
+    )
+    .await;
+    let call = call.json();
+    assert!(call.get("result").is_none());
+    assert!(
+        call["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("/api/mcp")
+    );
+
+    // The real endpoint still challenges a client without a token.
+    let real = app
+        .send(
+            Request::post("/api/mcp")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }).to_string(),
+                ))
+                .expect("request"),
+        )
+        .await;
+    assert_eq!(real.status, StatusCode::UNAUTHORIZED);
+}

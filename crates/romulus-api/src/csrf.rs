@@ -59,6 +59,7 @@ pub async fn guard(
         || has_bearer(request.headers())
         || request.uri().path() == WEBHOOK
         || request.uri().path() == crate::mcp::PATH
+        || request.uri().path() == crate::mcp::PREVIEW_PATH
         || crate::oauth::OPEN_PATHS.contains(&request.uri().path())
     {
         return Ok(next.run(request).await);

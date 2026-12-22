@@ -1,4 +1,4 @@
-//! `romulus-api [serve | migrate | openapi | <admin command>]`.
+//! `romulus-api [serve | migrate | openapi | mcp-preview | <admin command>]`.
 
 use std::{
     io::{self, Write},
@@ -22,6 +22,7 @@ const USAGE: &str = "usage: romulus-api [command]
   serve       run the API (default); applies pending migrations first
   migrate     apply pending migrations to DATABASE_URL and exit
   openapi     print the OpenAPI document as JSON (no database needed)
+  mcp-preview the MCP tool list over stdio, running nothing (no database needed)
 
 password sign-in (ROMULUS_AUTH=password); links print on stdout, run on the server:
   setup --email EMAIL --name NAME --org ORG [--slug SLUG]
@@ -120,6 +121,7 @@ enum Command {
     Serve,
     Migrate,
     Openapi,
+    McpPreview,
     StripeSetup(romulus_api::billing::setup::Setup),
     Admin(AdminCommand),
 }
@@ -208,6 +210,7 @@ fn parse(args: &[String]) -> Result<Command, MainError> {
         None | Some("serve") => Command::Serve,
         Some("migrate") => Command::Migrate,
         Some("openapi") => Command::Openapi,
+        Some("mcp-preview") => Command::McpPreview,
         Some("setup") => {
             let mut flags = flags(rest, &["email", "name", "org", "slug"])?;
             let mut take = |name| flags.remove(name).ok_or(MainError::Usage);
@@ -372,7 +375,7 @@ fn main() -> ExitCode {
     // where the server logs JSON.
     init_tracing(!matches!(
         command,
-        Ok(Command::Admin(_) | Command::StripeSetup(_))
+        Ok(Command::Admin(_) | Command::StripeSetup(_) | Command::McpPreview)
     ));
     let command = match command {
         Ok(command) => command,
@@ -380,6 +383,10 @@ fn main() -> ExitCode {
     };
     let result = match command {
         Command::Openapi => print_openapi(),
+        Command::McpPreview => {
+            romulus_api::mcp::preview_stdio(io::stdin().lock(), io::stdout().lock())
+                .map_err(MainError::from)
+        }
         command => tokio::runtime::Builder::new_multi_thread()
             .enable_all()
             .build()
