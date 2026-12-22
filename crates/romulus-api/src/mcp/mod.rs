@@ -73,6 +73,12 @@ use crate::{
 /// The endpoint's path, as the CSRF guard and the deadline know it.
 pub const PATH: &str = "/api/mcp";
 
+/// The open preview ([`preview`]): what romulus offers, without a token.
+pub const PREVIEW_PATH: &str = "/api/mcp/preview";
+
+/// A preview message's size at most: it carries no schema.
+const PREVIEW_BODY_LIMIT: usize = 64 * 1024;
+
 /// A message's size at most: a whole schema in a tool's arguments, escaped.
 const BODY_LIMIT: usize = 4 * 1024 * 1024;
 
@@ -91,6 +97,7 @@ by the whole organization. Never paste secrets into a draft.";
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(message))
+        .route("/mcp/preview", axum::routing::post(preview))
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
 }
 
@@ -212,6 +219,104 @@ pub(crate) async fn message(
         Err(err) => {
             // A modern client learns an unknown method by its status too.
             let mut err = err;
+            if err.code == code::METHOD_NOT_FOUND && matches!(era, Era::Modern(_)) {
+                err.status = StatusCode::NOT_FOUND;
+            }
+            rpc_error(Some(&id), &err)
+        }
+    }
+}
+
+/// `POST /api/mcp/preview`: the endpoint's catalogue, open to anyone, so
+/// MCP directories (Glama…) and people can see what romulus offers before
+/// connecting. It answers `initialize`, `tools/list` (every tool, writing
+/// ones included), `prompts/list`, the resource templates and `ping`, and
+/// runs nothing: a tool call, a prompt or a resource points to [`PATH`],
+/// which signs the person in. The real endpoint still answers a request
+/// without a token with its 401 challenge, so clients keep finding OAuth.
+pub(crate) async fn preview(
+    State(state): State<AppState>,
+    parts: Parts,
+    body: Body,
+) -> Response {
+    let headers = parts.headers;
+    if let Some(origin) = headers.get(header::ORIGIN)
+        && origin.as_bytes() != state.config.public_origin().as_bytes()
+    {
+        return rpc_error(
+            None,
+            &RpcError::new(
+                StatusCode::FORBIDDEN,
+                code::REFUSED,
+                "This origin may not call romulus's MCP endpoint.",
+            ),
+        );
+    }
+    let bytes = match crate::extract::read_body(&headers, body, PREVIEW_BODY_LIMIT).await {
+        Ok(bytes) => bytes,
+        Err(err) => return err.into_response(),
+    };
+    let (id, method, params) = match read_message(&bytes) {
+        Ok(Some(request)) => request,
+        Ok(None) => return StatusCode::ACCEPTED.into_response(),
+        Err(response) => return *response,
+    };
+    let era = if method == "initialize" {
+        Era::Legacy(None)
+    } else {
+        match protocol::era(&method, Some(&params), &headers) {
+            Ok(era) => era,
+            Err(err) => return rpc_error(Some(&id), &err),
+        }
+    };
+    let endpoint = format!("{}{PATH}", state.config.public_origin());
+    let instructions = format!(
+        "This is romulus's public preview: it lists the tools, but runs none. To use them, \
+         connect your agent to {endpoint} (it signs your person in). {INSTRUCTIONS}"
+    );
+    let result = match method.as_str() {
+        "initialize" => {
+            let asked = params.get("protocolVersion").and_then(Value::as_str);
+            Ok(json!({
+                "protocolVersion": protocol::negotiate(asked),
+                "capabilities": protocol::capabilities(),
+                "serverInfo": protocol::server_info(),
+                "instructions": instructions,
+            }))
+        }
+        "server/discover" => Ok(json!({
+            "supportedVersions": protocol::supported(),
+            "capabilities": protocol::capabilities(),
+            "instructions": instructions,
+        })),
+        "ping" | "logging/setLevel" => Ok(json!({})),
+        "tools/list" => Ok(json!({
+            "tools": tools::all().into_iter().map(tools::Tool::listing).collect::<Vec<_>>(),
+        })),
+        "prompts/list" => Ok(prompts::list()),
+        "resources/list" => Ok(json!({ "resources": [] })),
+        "resources/templates/list" => Ok(resources::templates()),
+        "tools/call" | "prompts/get" | "resources/read" => Err(RpcError::new(
+            StatusCode::OK,
+            code::REFUSED,
+            format!(
+                "The preview runs nothing. Connect your agent to {endpoint}: it signs your \
+                 person in, then this works."
+            ),
+        )),
+        _ => Err(RpcError::new(
+            StatusCode::OK,
+            code::METHOD_NOT_FOUND,
+            format!("Method not found: {method}"),
+        )),
+    };
+    match result {
+        Ok(result) => {
+            let mut body = protocol::finish(&era, &method, result);
+            body["id"] = id;
+            json_response(StatusCode::OK, &body)
+        }
+        Err(mut err) => {
             if err.code == code::METHOD_NOT_FOUND && matches!(era, Era::Modern(_)) {
                 err.status = StatusCode::NOT_FOUND;
             }
