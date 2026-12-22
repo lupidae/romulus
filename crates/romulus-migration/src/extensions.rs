@@ -16,6 +16,7 @@ pub const PROVIDED: &[(&str, &str)] = &[
     ("postgis", "geometry_columns"),
     ("postgis", "geometry_dump"),
     ("postgis", "valid_detail"),
+    ("postgis", "simple_detail"),
     ("postgis_topology", "topology_id_seq"),
     ("postgis_topology", "topology"),
     ("postgis_topology", "layer"),
