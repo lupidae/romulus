@@ -234,11 +234,7 @@ pub(crate) async fn message(
 /// runs nothing: a tool call, a prompt or a resource points to [`PATH`],
 /// which signs the person in. The real endpoint still answers a request
 /// without a token with its 401 challenge, so clients keep finding OAuth.
-pub(crate) async fn preview(
-    State(state): State<AppState>,
-    parts: Parts,
-    body: Body,
-) -> Response {
+pub(crate) async fn preview(State(state): State<AppState>, parts: Parts, body: Body) -> Response {
     let headers = parts.headers;
     if let Some(origin) = headers.get(header::ORIGIN)
         && origin.as_bytes() != state.config.public_origin().as_bytes()
@@ -270,11 +266,35 @@ pub(crate) async fn preview(
         }
     };
     let endpoint = format!("{}{PATH}", state.config.public_origin());
+    let result = preview_answer(&method, &params, &endpoint);
+    match result {
+        Ok(result) => {
+            let mut body = protocol::finish(&era, &method, result);
+            body["id"] = id;
+            json_response(StatusCode::OK, &body)
+        }
+        Err(mut err) => {
+            if err.code == code::METHOD_NOT_FOUND && matches!(era, Era::Modern(_)) {
+                err.status = StatusCode::NOT_FOUND;
+            }
+            rpc_error(Some(&id), &err)
+        }
+    }
+}
+
+/// What the preview answers `method`: the listings, and a pointer to
+/// `endpoint` (where the tools run) for anything that would run one. Shared
+/// by `/api/mcp/preview` and `romulus-api mcp-preview` (stdio).
+pub(crate) fn preview_answer(
+    method: &str,
+    params: &Value,
+    endpoint: &str,
+) -> Result<Value, RpcError> {
     let instructions = format!(
         "This is romulus's public preview: it lists the tools, but runs none. To use them, \
          connect your agent to {endpoint} (it signs your person in). {INSTRUCTIONS}"
     );
-    let result = match method.as_str() {
+    match method {
         "initialize" => {
             let asked = params.get("protocolVersion").and_then(Value::as_str);
             Ok(json!({
@@ -309,19 +329,6 @@ pub(crate) async fn preview(
             code::METHOD_NOT_FOUND,
             format!("Method not found: {method}"),
         )),
-    };
-    match result {
-        Ok(result) => {
-            let mut body = protocol::finish(&era, &method, result);
-            body["id"] = id;
-            json_response(StatusCode::OK, &body)
-        }
-        Err(mut err) => {
-            if err.code == code::METHOD_NOT_FOUND && matches!(era, Era::Modern(_)) {
-                err.status = StatusCode::NOT_FOUND;
-            }
-            rpc_error(Some(&id), &err)
-        }
     }
 }
 
@@ -627,4 +634,101 @@ fn insufficient_scope(config: &crate::Config, id: &Value) -> Response {
             .insert(header::WWW_AUTHENTICATE, value);
     }
     response
+}
+
+/// `romulus-api mcp-preview`: the preview over stdio, one JSON-RPC message
+/// per line, without a database or any configuration. It lists what romulus
+/// offers (for directories that inspect a server by running it) and runs
+/// nothing: `ROMULUS_PUBLIC_URL` (default <https://romulus.lupidae.com>) is
+/// where it points agents to for that.
+///
+/// # Errors
+///
+/// Reading stdin or writing stdout.
+pub fn preview_stdio(
+    input: impl std::io::BufRead,
+    mut output: impl std::io::Write,
+) -> std::io::Result<()> {
+    let origin = std::env::var("ROMULUS_PUBLIC_URL")
+        .ok()
+        .filter(|url| !url.is_empty())
+        .unwrap_or_else(|| "https://romulus.lupidae.com".into());
+    let endpoint = format!("{}{PATH}", origin.trim_end_matches('/'));
+    for line in input.lines() {
+        let line = line?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        let reply = match serde_json::from_str::<Value>(&line) {
+            Err(err) => Some(json!({
+                "jsonrpc": "2.0",
+                "id": Value::Null,
+                "error": { "code": code::PARSE_ERROR, "message": format!("Parse error: {err}") },
+            })),
+            Ok(message) => {
+                let method = message.get("method").and_then(Value::as_str);
+                match (message.get("id"), method) {
+                    // A notification, or a client's response: nothing to say.
+                    (None, _) | (Some(_), None) => None,
+                    (Some(id), Some(method)) => {
+                        let params = message.get("params").cloned().unwrap_or(Value::Null);
+                        Some(match preview_answer(method, &params, &endpoint) {
+                            Ok(result) => {
+                                let mut body = protocol::finish(&Era::Legacy(None), method, result);
+                                body["id"] = id.clone();
+                                body
+                            }
+                            Err(err) => json!({
+                                "jsonrpc": "2.0",
+                                "id": id,
+                                "error": { "code": err.code, "message": err.message },
+                            }),
+                        })
+                    }
+                }
+            }
+        };
+        if let Some(reply) = reply {
+            serde_json::to_writer(&mut output, &reply)?;
+            writeln!(output)?;
+            output.flush()?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod preview_stdio_tests {
+    use serde_json::Value;
+
+    #[test]
+    fn the_stdio_preview_lists_the_tools_and_runs_none() {
+        let input = concat!(
+            r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#,
+            "\n",
+            r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+            "\n",
+            r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#,
+            "\n",
+            r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"whoami"}}"#,
+            "\n",
+        );
+        let mut output = Vec::new();
+        super::preview_stdio(input.as_bytes(), &mut output).unwrap();
+        let replies: Vec<Value> = String::from_utf8(output)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(replies.len(), 3, "{replies:?}");
+        assert_eq!(replies[0]["result"]["serverInfo"]["name"], "romulus");
+        let tools = replies[1]["result"]["tools"].as_array().unwrap();
+        assert!(tools.iter().any(|tool| tool["name"] == "whoami"));
+        assert!(
+            replies[2]["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("/api/mcp")
+        );
+    }
 }
