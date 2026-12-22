@@ -1,14 +1,14 @@
 {
   "note": "Built by site/tools/hero.mjs: do not edit. `--check` compares the files with `files` and the inputs with `inputs`.",
   "inputs": {
-    "own": "d9f80778dfd26d60",
-    "engine": "2c603f343b0b5a80",
-    "app": "efb2b1b38c988440"
+    "own": "ca9b08bddb328d5e",
+    "engine": "9666bcc6b78e4a1b",
+    "app": "bbf71f1c93286aed"
   },
   "total": {
-    "raw": 5649299,
-    "gzip": 1663612,
-    "brotli": 1292868
+    "raw": 5666989,
+    "gzip": 1668466,
+    "brotli": 1296342
   },
   "files": {
     "assets/codemirror-ondR3cUP.js": {
@@ -53,23 +53,23 @@
       "gzip": 627,
       "brotli": 541
     },
-    "assets/romulus_wasm_bg-BaHTNXLP.wasm": {
-      "sha256": "74c00417b64863b76ad49d60872b555d8562953bd9d567275a4a79c3bff06a35",
-      "raw": 1193239,
-      "gzip": 458357,
-      "brotli": 351515
+    "assets/romulus_wasm_bg-C9u466W4.wasm": {
+      "sha256": "203cc551efe41f49893739da014235450863803aeb331c4f66c79438a8053632",
+      "raw": 1202961,
+      "gzip": 461345,
+      "brotli": 353782
     },
     "hero.css": {
-      "sha256": "d7e45df4a9cf9a106a0a6d11ee44ccfa18786c5f8be2792a11e2c793ce1df884",
-      "raw": 163208,
-      "gzip": 21077,
-      "brotli": 17008
+      "sha256": "6a7c7e68f2c3b576f155411b53337b5b1beffffe1b1d3a8e0991e1b9c63d3d15",
+      "raw": 166628,
+      "gzip": 21435,
+      "brotli": 17269
     },
     "hero.js": {
-      "sha256": "abdf3aba62b88e400f5fede45ab97adfa19649566bf6f0e7693327bfbdb9c50d",
-      "raw": 1115022,
-      "gzip": 343886,
-      "brotli": 286573
+      "sha256": "e6853d61e18b94af4753b3cc91669b263476f3742bf5cc67a0e6f3912b810ec5",
+      "raw": 1119570,
+      "gzip": 345394,
+      "brotli": 287519
     }
   }
 }
