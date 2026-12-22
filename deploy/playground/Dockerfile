@@ -16,8 +16,8 @@
 # Built for linux/amd64 and linux/arm64, as deploy/sandbox.
 FROM postgres:17.11
 
-ARG POSTGIS_VERSION=3.6.4+dfsg-2.pgdg13+1
-ARG PGVECTOR_VERSION=0.8.7-1.pgdg13+1
+ARG POSTGIS_VERSION=3.7.0+dfsg-3.pgdg13+1
+ARG PGVECTOR_VERSION=1.0.0-1.pgdg13+1
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \

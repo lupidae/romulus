@@ -545,7 +545,7 @@ Failing any of them means hardened runc (option B) on a separate host, never
 a shared cluster.
 
 **Phase 0 result: passed.** runsc release-20261012.0 (systrap, no KVM), with
-the sandbox image (Postgres 17.11, PostGIS 3.6, pgvector 0.8.7) and a
+the sandbox image (Postgres 17.11, PostGIS 3.7, pgvector 1.0.0) and a
 512 MB cgroup:
 
 | | runc | runsc | target |
